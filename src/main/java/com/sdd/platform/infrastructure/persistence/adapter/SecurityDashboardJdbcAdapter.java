@@ -11,14 +11,17 @@ import com.sdd.platform.application.usecase.securitydashboard.SecurityDashboardM
 import com.sdd.platform.application.usecase.securitydashboard.SecurityDashboardModels.SecurityDashboardOption;
 import com.sdd.platform.application.usecase.securitydashboard.SecurityDashboardModels.SecurityDashboardOptions;
 import com.sdd.platform.application.usecase.securitydashboard.SecurityDashboardModels.SecurityScanResult;
+import com.sdd.platform.application.usecase.securitydashboard.SecurityDashboardModels.SecurityScanSnapshot;
 import com.sdd.platform.application.usecase.securitydashboard.SecurityDashboardModels.SecurityTicketDetail;
 import com.sdd.platform.application.usecase.securitydashboard.SecurityDashboardModels.SecurityTicketPage;
 import com.sdd.platform.application.usecase.securitydashboard.SecurityDashboardModels.SecurityTicketRow;
+import com.sdd.platform.application.usecase.securitydashboard.SecurityFindingResolutionTimeCalculator;
 import com.sdd.platform.domain.model.AuthUserContext;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -480,7 +483,8 @@ public class SecurityDashboardJdbcAdapter implements SecurityDashboardRepository
                     List.of(),
                     List.of(),
                     "NOT_CONFIGURED",
-                    artifactVersion);
+                    artifactVersion,
+                    "-");
         });
 
         if (headers.isEmpty()) {
@@ -525,6 +529,19 @@ public class SecurityDashboardJdbcAdapter implements SecurityDashboardRepository
                 rs.getString("follow_up_status"),
                 rs.getObject("expiry_date", java.time.LocalDate.class)));
 
+        // SECURITY-FINDING-RESOLUTION-TIME: BR-1 — SAST scan history only, ordered
+        // ascending so SecurityFindingResolutionTimeCalculator can walk cycles in
+        // chronological order.
+        List<SecurityScanSnapshot> sastHistory = jdbc.query("""
+                SELECT unresolved_count, collected_at
+                FROM tbl_fact_security_scan
+                WHERE ticket_id = :ticketId AND scanner_type = 'SAST'
+                ORDER BY collected_at ASC
+                """, params, (rs, rowNum) -> new SecurityScanSnapshot(
+                rs.getInt("unresolved_count"),
+                rs.getObject("collected_at", OffsetDateTime.class)));
+        String resolutionTime = SecurityFindingResolutionTimeCalculator.compute(sastHistory);
+
         return Optional.of(new SecurityTicketDetail(
                 header.ticketId(),
                 header.ticketKey(),
@@ -534,7 +551,8 @@ public class SecurityDashboardJdbcAdapter implements SecurityDashboardRepository
                 scans,
                 checklistSections,
                 exceptions,
-                "NOT_CONFIGURED", header.artifactVersion()));
+                "NOT_CONFIGURED", header.artifactVersion(),
+                resolutionTime));
     }
 
     @Override

@@ -104,6 +104,16 @@ public final class SecurityDashboardModels {
     ) {
     }
 
+    /**
+     * Raw SAST scan snapshot used to derive Security Finding Resolution Time.
+     * See SECURITY-FINDING-RESOLUTION-TIME spec-pack.md BR-1/BR-2.
+     */
+    public record SecurityScanSnapshot(
+            int unresolvedCount,
+            OffsetDateTime collectedAt
+    ) {
+    }
+
     public record ChecklistSectionResult(
             String sectionType,
             boolean presentFlag,
@@ -130,7 +140,8 @@ public final class SecurityDashboardModels {
             List<ChecklistSectionResult> checklistSections,
             List<ExceptionResult> exceptions,
             String finalVerdict,
-            Integer artifactVersion
+            Integer artifactVersion,
+            String resolutionTime
     ) {
     }
 }

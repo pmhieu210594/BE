@@ -176,7 +176,8 @@ public final class SecurityDashboardDtos {
             List<ChecklistSectionDto> checklistSections,
             List<ExceptionResultDto> exceptions,
             String finalVerdict,
-            Integer artifactVersion
+            Integer artifactVersion,
+            String resolutionTime
     ) {
         public static SecurityTicketDetailDto from(SecurityTicketDetail d) {
             return new SecurityTicketDetailDto(
@@ -189,7 +190,8 @@ public final class SecurityDashboardDtos {
                     d.checklistSections().stream().map(ChecklistSectionDto::from).toList(),
                     d.exceptions().stream().map(ExceptionResultDto::from).toList(),
                     d.finalVerdict(),
-                    d.artifactVersion()
+                    d.artifactVersion(),
+                    d.resolutionTime()
             );
         }
     }
